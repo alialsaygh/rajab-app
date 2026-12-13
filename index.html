@@ -64,6 +64,15 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .seg button.on{background:var(--em2);color:#fff}
 </style>
 <main class="wrap" id="v-today">
+  <style>
+  .a2{margin:14px 16px 0;padding:14px;border-radius:16px;background:var(--card);border:1px solid color-mix(in srgb,var(--gold) 45%,var(--line));display:none;gap:12px;align-items:flex-start}
+  .a2.on{display:flex}.a2 img{width:46px;height:46px;border-radius:11px;flex:none}
+  .a2 b{display:block;font-size:16px}.a2 p{margin:4px 0 0;color:var(--mut);font-size:14px;line-height:1.7}
+  .a2 svg{width:18px;height:18px;vertical-align:-4px;color:var(--gold2)}
+  .a2 .row{display:flex;gap:8px;margin-top:10px}.a2 .row button{min-height:40px;padding:0 14px;border-radius:10px;font-size:14px}
+  .a2 .go{background:var(--em2);color:#fff}.a2 .no{color:var(--mut);border:1px solid var(--line)}
+  </style>
+  <div class="a2" id="a2"><img src="icon-180.png" alt=""><div style="flex:1"><b>ثبّت التطبيق على شاشتك الرئيسية</b><p id="a2t"></p><div class="row"><button class="go" id="a2go" hidden>تثبيت</button><button class="no" id="a2no">لاحقاً</button></div></div></div>
   <nav class="strip" id="strip" aria-label="أيام رجب"></nav>
   <div class="seg" role="tablist"><button id="s-night" role="tab">🌙 الليلة</button><button id="s-day" role="tab">☀️ النهار</button></div>
   <section id="list"></section>
@@ -133,6 +142,7 @@ h3.sec{margin:22px 20px 6px;font-size:15px}
   <h3 class="sec" style="margin-inline:4px">تخصيص الأعمال</h3>
   <p class="note">فعّل أو أخفِ أي عمل بغضّ النظر عن المستوى.</p>
   <div id="tgs"></div>
+  <button class="btn ghost" id="a2help">كيف أضيفه إلى الشاشة الرئيسية؟</button>
   <button class="btn ghost" id="tagain">عرض الشرح مرة أخرى</button>
   <button class="btn ghost" id="reset">مسح كل التقدّم</button>
   <p class="note" id="sync"></p>
@@ -310,7 +320,7 @@ function month(){
     return `<div class="r${k==='grief'?' grief':''}"><b>${esc(t)}</b><span>${(h?'مساء ':'')+fmt(x)}${left>0?' · بعد '+dN(left):''}</span></div>`}).join('');
 }
 
-function settings(){
+function settings(){try{document.getElementById('a2help').hidden=installed()}catch(e){}
   const P=[[1,'خفيف','الأساس فقط'],[2,'متوسط','المقترح'],[3,'كامل','كل الأعمال']];
   document.getElementById('plan').innerHTML=P.map(([v,t,s])=>`<button data-plan="${v}" class="${S.settings.plan==v?'on':''}"><b>${t}</b><small>${s}</small></button>`).join('');
   document.getElementById('st').value=S.settings.start;document.getElementById('ml').value=S.settings.ml;document.getElementById('mg').value=S.settings.mg;
@@ -379,6 +389,21 @@ document.getElementById('tskip').addEventListener('click',tourClose);
 document.getElementById('tagain').addEventListener('click',()=>{show('today');tourOpen()});
 document.addEventListener('keydown',e=>{if(!document.getElementById('tour').classList.contains('on'))return;const i=tIdx();
   if(e.key==='Escape')tourClose();if(e.key==='ArrowLeft'&&i<N-1)tsl.children[i+1].scrollIntoView({behavior:'smooth',inline:'center',block:'nearest'});if(e.key==='ArrowRight'&&i>0)tsl.children[i-1].scrollIntoView({behavior:'smooth',inline:'center',block:'nearest'})});
+const SHARE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 15V3M8 7l4-4 4 4"/><path d="M6 11H5v10h14V11h-1"/></svg>';
+const ua=navigator.userAgent, isIOS=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+let inFrame=false;try{inFrame=window.top!==window.self}catch(e){inFrame=true}
+const installed=()=>{try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(e){return false}};
+let bip=null;
+function a2text(){return isIOS?(/CriOS|FxiOS|EdgiOS/.test(ua)?'افتح هذا الرابط في Safari، ثم اضغط زر المشاركة '+SHARE+' واختر «إضافة إلى الشاشة الرئيسية».':'اضغط زر المشاركة '+SHARE+' أسفل Safari، ثم اختر «إضافة إلى الشاشة الرئيسية» ثم «إضافة».'):
+  (bip?'اضغط «تثبيت» ليصبح التطبيق على شاشتك ويعمل دون إنترنت.':'من قائمة المتصفح ⋮ اختر «إضافة إلى الشاشة الرئيسية» أو «تثبيت التطبيق».')}
+function a2show(force){const el=document.getElementById('a2');if(installed()||inFrame||(!force&&S.settings.a2))return el.classList.remove('on');
+  document.getElementById('a2t').innerHTML=a2text();document.getElementById('a2go').hidden=!bip;el.classList.add('on')}
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;a2show()});
+window.addEventListener('appinstalled',()=>{bip=null;document.getElementById('a2').classList.remove('on')});
+document.getElementById('a2go').addEventListener('click',async()=>{if(!bip)return;bip.prompt();try{await bip.userChoice}catch(e){}bip=null;a2show()});
+document.getElementById('a2no').addEventListener('click',()=>{S.settings.a2=1;save();document.getElementById('a2').classList.remove('on')});
+document.getElementById('a2help').addEventListener('click',()=>{show('today');a2show(true);if(installed())document.getElementById('sync').textContent='التطبيق مثبّت على شاشتك الرئيسية.';else if(inFrame)document.getElementById('sync').textContent='افتح رابط التطبيق في Safari أو Chrome لتثبيته.'});
+a2show();
 window.addEventListener('popstate',()=>{if(document.getElementById('sheet').classList.contains('on'))close()});
 ['st','ml','mg'].forEach(id=>document.getElementById(id).addEventListener('change',e=>{const k={st:'start',ml:'ml',mg:'mg'}[id];if(e.target.value){S.settings[k]=id==='ml'?+e.target.value:e.target.value;save();render()}}));
 function show(v){for(const x of ['today','month','set'])document.getElementById('v-'+x).classList.toggle('on',x===v);
