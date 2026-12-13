@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>أعمال رجب</title>
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="رجب"><meta name="theme-color" content="#0f4038">
+<meta name="claude:search" content="A personal tracker for the devotional acts (أعمال) of the Islamic month of Rajab. Each day shows the night and day acts with tap counters and full Arabic supplication texts, plus a month calendar that fills in as acts are completed. Calm emerald and gold design in Arabic, right to left. Similar to a habit tracker or prayer companion app.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE calm, devotional, unhurried. IDEA the printed Rajab programme sheet, made alive: a month you fill in.
+   PICTURE a large crescent-ring of tonight's progress. COLOUR deep emerald ground, warm gold accent, paper cards.
+   TYPE Amiri for sacred text, IBM Plex Sans Arabic for UI. LAYOUT one phone column: hero ring, day strip, list, bottom tabs. */
+:root{color-scheme:light dark;--bg:light-dark(#f5f1e6,#0b1f1c);--card:light-dark(#fffdf7,#12302b);--ink:light-dark(#14231f,#eae4d3);--mut:light-dark(#5d6b65,#9fb1aa);--line:light-dark(#e4dccb,#1f4740);--em:#0f4038;--em2:light-dark(#0f4038,#1b5a4f);--gold:#c99a2e;--gold2:light-dark(#a87c18,#e2bd5c);--done:light-dark(#2f7d62,#58c39b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans Arabic",system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.wrap{max-width:640px;margin:0 auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.hero{background:radial-gradient(120% 90% at 80% 0%,#1d5b50 0%,#0f4038 45%,#0a2a25 100%);color:#f3ecd9;padding:calc(18px + env(safe-area-inset-top)) 18px 22px;position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;inset:auto -40px -60px auto;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,#c99a2e22,transparent 70%)}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.top h1{margin:0;font:700 26px/1.1 Amiri,serif;letter-spacing:0}
+.top small{color:#cfc3a3;font-size:13px}
+.ringrow{display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:center;margin-top:16px;position:relative;z-index:1}
+.ring{width:150px;height:150px;position:relative}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .num{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.ring b{font:700 34px/1 "IBM Plex Sans Arabic";color:#fff}
+.ring span{font-size:12px;color:#cfc3a3}
+.when{font:700 22px/1.25 Amiri,serif}
+.greg{color:#cfc3a3;font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{background:#ffffff14;border:1px solid #ffffff22;border-radius:99px;padding:3px 10px;font-size:13px}
+.chip.g{background:#c99a2e33;border-color:#c99a2e66;color:#f6dc9b}
+</style>
+<header class="hero"><div class="wrap">
+  <div class="top"><h1>رجب الأصبّ</h1><small id="hijri">١٤٤٨ هـ</small></div>
+  <div class="ringrow">
+    <div class="ring" aria-label="إنجاز اليوم"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="none" stroke="#ffffff1f" stroke-width="9"/><circle id="arc" cx="60" cy="60" r="52" fill="none" stroke="#e2bd5c" stroke-width="9" stroke-linecap="round" stroke-dasharray="326.7" stroke-dashoffset="326.7" style="transition:stroke-dashoffset .6s ease"/></svg>
+      <div class="num"><b id="pct">٠٪</b><span id="cnt">—</span></div></div>
+    <div><div class="when" id="when">—</div><div class="greg" id="greg"></div><div class="chips" id="chips"></div></div>
+  </div>
+</div></header>
+
+<style>
+.strip{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:14px 16px 6px;scrollbar-width:none}
+.strip::-webkit-scrollbar{display:none}
+.dp{flex:none;scroll-snap-align:center;width:52px;height:64px;border-radius:14px;background:var(--card);border:1px solid var(--line);display:grid;place-content:center;text-align:center;position:relative}
+.dp b{font-size:18px;line-height:1.1}.dp i{font-style:normal;font-size:11px;color:var(--mut)}
+.dp .bar{position:absolute;inset:auto 8px 6px;height:3px;border-radius:3px;background:var(--line);overflow:hidden}.dp .bar u{display:block;height:100%;background:var(--done)}
+.dp.on{background:var(--em2);color:#fff;border-color:transparent}.dp.on i{color:#d9ceb0}
+.dp.occ::before{content:"";position:absolute;top:6px;inset-inline-start:6px;width:6px;height:6px;border-radius:50%;background:var(--gold)}
+.dp.today{box-shadow:inset 0 0 0 2px var(--gold)}
+.seg{display:grid;grid-template-columns:1fr 1fr;margin:8px 16px 0;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px}
+.seg button{height:42px;border-radius:10px;font-weight:600;color:var(--mut)}
+.seg button.on{background:var(--em2);color:#fff}
+</style>
+<main class="wrap" id="v-today">
+  <nav class="strip" id="strip" aria-label="أيام رجب"></nav>
+  <div class="seg" role="tablist"><button id="s-night" role="tab">🌙 الليلة</button><button id="s-day" role="tab">☀️ النهار</button></div>
+  <section id="list"></section>
+  <section id="fadl"></section>
+</main>
+
+<style>
+.grp{margin:18px 16px 0}.grp h2{font-size:14px;color:var(--mut);margin:0 4px 8px;font-weight:600}
+.occban.grief,.ol .r.grief b{color:var(--mut)}.occban.grief{background:color-mix(in srgb,var(--mut) 10%,transparent);border-color:var(--line)}
+.occban{margin:14px 16px 0;padding:12px 14px;border-radius:14px;background:linear-gradient(90deg,#c99a2e26,transparent);border:1px solid #c99a2e55;font:700 18px Amiri,serif;color:var(--gold2)}
+.it{display:flex;align-items:center;gap:12px;width:100%;text-align:start;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:8px;min-height:64px}
+.it .t{flex:1}.it .t b{display:block;font-weight:600;font-size:16px;line-height:1.4}.it .t small{color:var(--mut);font-size:13px}
+.ck{flex:none;width:34px;height:34px;border-radius:50%;border:2px solid var(--line);display:grid;place-content:center;font-size:16px;color:transparent;transition:.2s}
+.it.dn{opacity:.72}.it.dn .ck{background:var(--done);border-color:var(--done);color:#fff}
+.it.dn .t b{text-decoration:line-through;text-decoration-color:var(--done)}
+.cn{flex:none;font-size:13px;color:var(--gold2);font-weight:700;white-space:nowrap}
+.empty{margin:24px 16px;color:var(--mut);text-align:center}
+.fadl{margin:20px 16px 8px;padding:16px 18px;border-radius:18px;background:var(--em);color:#efe6cf;font:20px/1.9 Amiri,serif;position:relative}
+.fadl::before{content:"❝";position:absolute;top:-8px;inset-inline-start:14px;font-size:30px;color:var(--gold)}
+.done-msg{margin:14px 16px 0;padding:12px;border-radius:14px;text-align:center;background:color-mix(in srgb,var(--done) 16%,transparent);color:var(--done);font:700 18px Amiri,serif}
+</style>
+
+<style>
+.view{display:none}.view.on{display:block}
+.cal{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:16px}
+.cd{aspect-ratio:1;border-radius:14px;background:var(--card);border:1px solid var(--line);position:relative;overflow:hidden;display:grid;place-content:center;text-align:center}
+.cd .f{position:absolute;inset:auto 0 0 0;background:color-mix(in srgb,var(--done) 30%,transparent)}
+.cd b{position:relative;font-size:17px}.cd i{position:relative;font-style:normal;font-size:10px;color:var(--mut)}
+.cd.occ{border-color:var(--gold)}.cd.full .f{background:color-mix(in srgb,var(--done) 55%,transparent)}
+.cd.today{box-shadow:inset 0 0 0 2px var(--gold)}
+.sum{margin:16px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.sum div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;text-align:center}
+.sum b{display:block;font-size:22px;color:var(--gold2)}.sum span{font-size:12px;color:var(--mut)}
+.ol{margin:0 16px}.ol .r{display:flex;justify-content:space-between;gap:10px;padding:12px 4px;border-bottom:1px solid var(--line)}
+.ol .r b{font-weight:600}.ol .r span{color:var(--mut);font-size:14px;white-space:nowrap}
+h3.sec{margin:22px 20px 6px;font-size:15px}
+</style>
+<main class="wrap view" id="v-month">
+  <div class="sum" id="sum"></div>
+  <h3 class="sec">أيام الشهر</h3>
+  <div class="cal" id="cal"></div>
+  <h3 class="sec">المناسبات</h3>
+  <div class="ol" id="ol"></div>
+</main>
+
+<style>
+.set{margin:16px}.set label.row,.set .row{display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:8px}
+.set input,.set select{font:16px "IBM Plex Sans Arabic";background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:44px}
+.plan{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:8px}
+.plan button{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 6px;min-height:72px}
+.plan button b{display:block}.plan button small{color:var(--mut);font-size:12px}
+.plan button.on{border:2px solid var(--gold);background:color-mix(in srgb,var(--gold) 12%,var(--card))}
+.tg{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid var(--line)}.tg input{width:22px;height:22px;min-height:0;accent-color:var(--em2)}
+.tg span{flex:1}.tg small{color:var(--mut)}
+.btn{display:block;width:100%;min-height:48px;border-radius:14px;background:var(--em2);color:#fff;font-weight:600;margin-top:10px}
+.btn.ghost{background:none;border:1px solid var(--line);color:var(--mut)}
+.note{color:var(--mut);font-size:13px;margin:4px 4px 12px}
+</style>
+<main class="wrap view" id="v-set"><div class="set">
+  <h3 class="sec" style="margin-inline:4px">مستوى البرنامج</h3>
+  <div class="plan" id="plan"></div>
+  <h3 class="sec" style="margin-inline:4px">التاريخ</h3>
+  <label class="row"><span>اليوم الأول من رجب</span><input type="date" id="st"></label>
+  <label class="row"><span>عدد أيام الشهر</span><select id="ml"><option value="30">٣٠</option><option value="29">٢٩</option></select></label>
+  <label class="row"><span>وقت المغرب تقريباً</span><input type="time" id="mg"></label>
+  <p class="note">بعد المغرب ينتقل التطبيق إلى «الليلة» التالية، لأن الليلة تسبق نهارها.</p>
+  <h3 class="sec" style="margin-inline:4px">تخصيص الأعمال</h3>
+  <p class="note">فعّل أو أخفِ أي عمل بغضّ النظر عن المستوى.</p>
+  <div id="tgs"></div>
+  <button class="btn ghost" id="tagain">عرض الشرح مرة أخرى</button>
+  <button class="btn ghost" id="reset">مسح كل التقدّم</button>
+  <p class="note" id="sync"></p>
+  <p class="note">النصوص من كتاب «أعمال شهر رجب» (مفاتيح الجنان، جامع المصطفى). أدعية كميل والندبة والعهد والجامعة ونصّ أم داوود من مصدر مفاتيح منشور؛ وتجد صفحات الكتاب الأصلية داخل كل عمل.</p>
+</div></main>
+
+<style>
+.tabs{position:fixed;inset:auto 0 0 0;background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,1fr);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+.tabs button{height:60px;font-size:13px;color:var(--mut);display:grid;place-content:center;gap:2px}
+.tabs button svg{width:22px;height:22px;margin:auto}.tabs button.on{color:var(--gold2);font-weight:600}
+</style>
+<nav class="tabs" id="tabs">
+  <button data-v="today" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z"/></svg>اليوم</button>
+  <button data-v="month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>الشهر</button>
+  <button data-v="set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg>الإعدادات</button>
+</nav>
+
+<style>
+.sheet{position:fixed;inset:0;background:var(--bg);z-index:10;display:none;flex-direction:column}
+.sheet.on{display:flex;animation:up .25s ease}
+@keyframes up{from{transform:translateY(24px);opacity:0}}
+.sh{display:flex;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;border-bottom:1px solid var(--line);background:var(--card)}
+.sh h2{flex:1;margin:0;font:700 20px/1.3 Amiri,serif}
+.ib{width:44px;height:44px;border-radius:12px;display:grid;place-content:center;font-size:18px;border:1px solid var(--line)}
+.stabs{display:flex;gap:6px;padding:8px 12px;border-bottom:1px solid var(--line)}
+.stabs button{padding:6px 14px;border-radius:99px;font-size:14px;color:var(--mut);border:1px solid var(--line);min-height:36px}
+.stabs button.on{background:var(--em2);color:#fff;border-color:transparent}
+.sb{flex:1;overflow-y:auto;padding:18px 18px 30px;-webkit-overflow-scrolling:touch}
+.du{font-family:Amiri,serif;font-size:calc(var(--fs,24px));line-height:2.05;text-align:center}
+.du p{margin:0 0 .35em}
+.nt{font-size:15px;line-height:1.8;color:var(--mut);background:var(--card);border-inline-start:3px solid var(--gold);border-radius:10px;padding:10px 12px;margin:10px 0 16px;text-align:start;white-space:pre-line}
+.pg img{width:100%;border-radius:10px;margin-bottom:10px;background:var(--card);min-height:200px;display:block}
+.ctr{display:grid;place-items:center;margin:4px 0 18px}
+.ctr button{width:180px;height:180px;border-radius:50%;background:radial-gradient(circle at 50% 35%,#1d5b50,#0f4038);color:#fff;box-shadow:0 10px 30px #0f403855,inset 0 0 0 6px #c99a2e55;display:grid;place-content:center;transition:transform .08s}
+.ctr button:active{transform:scale(.96)}
+.ctr b{font-size:48px;line-height:1}.ctr small{color:#d9ceb0}
+.ctr .row{display:flex;gap:10px;margin-top:10px}.ctr .row button{all:unset;cursor:pointer;font-size:14px;color:var(--mut);padding:8px 12px;border:1px solid var(--line);border-radius:10px}
+.sf{padding:10px 14px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--card)}
+.sf .btn{margin:0}.sf .btn.dn{background:var(--done)}
+</style>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true">
+  <div class="sh"><button class="ib" id="x" aria-label="إغلاق">✕</button><h2 id="stt"></h2><button class="ib" id="fm" aria-label="تصغير الخط">أ−</button><button class="ib" id="fp" aria-label="تكبير الخط">أ+</button></div>
+  <div class="stabs" id="stabs"></div>
+  <div class="sb" id="sb"></div>
+  <div class="sf"><button class="btn" id="mark">تمّ ✓</button></div>
+</div>
+
+<style>
+.tour{position:fixed;inset:0;z-index:20;background:#061512cc;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:none;align-items:flex-end;justify-content:center}
+.tour.on{display:flex}
+.tc{width:100%;max-width:520px;background:var(--card);border-radius:24px 24px 0 0;padding:26px 22px calc(20px + env(safe-area-inset-bottom));animation:up .3s ease}
+.tslides{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}.tslides::-webkit-scrollbar{display:none}
+.ts{flex:0 0 100%;scroll-snap-align:center;text-align:center;padding:0 4px}
+.ti{width:84px;height:84px;margin:0 auto 14px;border-radius:50%;background:radial-gradient(circle at 50% 35%,#1d5b50,#0f4038);display:grid;place-content:center;box-shadow:inset 0 0 0 4px #c99a2e55}
+.ti svg{width:40px;height:40px;color:#e2bd5c}
+.ts h3{margin:0 0 8px;font:700 24px/1.3 Amiri,serif}
+.ts p{margin:0 auto;max-width:34ch;color:var(--mut);font-size:16px;line-height:1.75}
+.tdots{display:flex;justify-content:center;gap:6px;margin:18px 0 14px}.tdots i{width:7px;height:7px;border-radius:9px;background:var(--line);transition:.2s}.tdots i.on{width:22px;background:var(--gold)}
+.tbar{display:grid;grid-template-columns:auto 1fr;gap:10px}.tbar .btn{margin:0}.tbar .skip{min-height:48px;padding:0 16px;color:var(--mut)}
+</style>
+<div class="tour" id="tour" role="dialog" aria-modal="true" aria-label="شرح التطبيق"><div class="tc">
+  <div class="tslides" id="tsl">
+    <div class="ts"><div class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z"/></svg></div><h3>أهلاً بك في أعمال رجب</h3><p>رجب شهر الاستغفار. هذا التطبيق يرتّب لك أعمال كل ليلة وكل يوم، مع نصوص الأدعية كاملة.</p></div>
+    <div class="ts"><div class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5"/></svg></div><h3>الليلة ثم النهار</h3><p>الليلة تبدأ من المغرب وتسبق نهارها. بدّل بين «الليلة» و«النهار» من الأعلى، واختر أي يوم من شريط الأيام.</p></div>
+    <div class="ts"><div class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 4h10l4 4v12H5z"/><path d="M8 11h8M8 15h6"/></svg></div><h3>اضغط على أي عمل</h3><p>يفتح النص كاملاً بخط كبير، وللأذكار عدّاد تضغط عليه. اضغط الدائرة بجانب العمل لتعليمه كمُنجز.</p></div>
+    <div class="ts"><div class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></div><h3>شهرك يمتلئ</h3><p>في «الشهر» تقويم يمتلئ مع كل يوم تُتمّه، ومواعيد المناسبات القادمة. لا عقوبة على يوم فاتك.</p></div>
+    <div class="ts"><div class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg></div><h3>اضبطه على بلدك</h3><p>من «الإعدادات» اختر مستواك: خفيف أو متوسط أو كامل، وعدّل أول رجب ووقت المغرب حسب بلدك. تقدّمك خاص بك وحدك.</p></div>
+  </div>
+  <div class="tdots" id="tdots"><i class="on"></i><i></i><i></i><i></i><i></i></div>
+  <div class="tbar"><button class="skip" id="tskip">تخطٍّ</button><button class="btn" id="tnext">التالي</button></div>
+</div></div>
+<script>
+{
+const AR='٠١٢٣٤٥٦٧٨٩', ar=n=>String(n).replace(/\d/g,d=>AR[d]);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KEY='rajab1448.v1';
+const tz=(Intl.DateTimeFormat().resolvedOptions().timeZone||'');
+const defMg=tz.startsWith('Europe/London')?'16:00':tz.startsWith('Asia/')?'17:05':'17:00';
+let S={progress:{},settings:{start:'2026-12-11',mig:'m3',ml:30,mg:defMg,plan:2,on:[],off:[],fs:24},ts:0};
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){S.progress=s.progress||{};Object.assign(S.settings,s.settings||{});S.ts=s.ts||0}}catch(e){}
+const MIG='m3';function migrate(){if(S.settings.mig!==MIG){if(S.settings.start==='2026-12-12'){S.settings.start='2026-12-11';const P={};for(const [k,v] of Object.entries(S.progress)){const i=k.indexOf(':');const d=+k.slice(0,i)+1;if(d<=30)P[d+k.slice(i)]=v}S.progress=P}S.settings.mig=MIG}}
+migrate();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+let D={items:[],fadl:[],occ:{}}, sel=null, half='night', cur=null, dbRef=null, saveT=null;
+const WD=['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'],WS=['أحد','إثنين','ثلاثاء','أربعاء','خميس','جمعة','سبت'];
+const MO=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+const startD=()=>{const [y,m,d]=S.settings.start.split('-').map(Number);return new Date(y,m-1,d)};
+const gDate=d=>{const x=startD();x.setDate(x.getDate()+d-1);return x};
+const fmt=x=>`${WD[x.getDay()]} ${ar(x.getDate())} ${MO[x.getMonth()]}`;
+const ML=()=>+S.settings.ml;
+const dN=n=>n===1?'يوم':n===2?'يومين':n<=10?ar(n)+' أيام':ar(n)+' يوماً';
+const occOf=d=>{const o=D.occ[d];return !o?[]:Array.isArray(o)?o.map(x=>Array.isArray(x)?x:[x,'occ']):[[o,'occ']]};
+function now(){ // returns {d, half, before}
+  const t=new Date(), [h,m]=S.settings.mg.split(':').map(Number);
+  const today=new Date(t.getFullYear(),t.getMonth(),t.getDate());
+  let d=Math.round((today-startD())/864e5)+1, hf='day';
+  if(t.getHours()*60+t.getMinutes()>=h*60+m){d+=1;hf='night'}
+  return {d,half:hf};
+}
+function raghaibDay(){for(let d=1;d<=7;d++)if(gDate(d).getDay()===5)return d;return 1}
+function applies(it,d){
+  const r=it.rule, wd=gDate(d).getDay();
+  if(r.daily)return true;
+  if(r.wd!=null)return wd===r.wd;
+  if(r.d)return r.d.includes(d);
+  if(r.raghaib)return d===raghaibDay();
+  if(r.last)return d===ML();
+  return false;
+}
+const active=it=>S.settings.off.includes(it.id)?false:(S.settings.on.includes(it.id)||it.level<=S.settings.plan);
+const itemsFor=(d,h)=>D.items.filter(it=>it.when===h&&active(it)&&applies(it,d));
+const val=(d,id)=>S.progress[d+':'+id];
+const isDone=(d,it)=>{const v=val(d,it.id);return it.count?(v||0)>=it.count:!!v};
+function stat(d,h){const L=h?itemsFor(d,h):[...itemsFor(d,'night'),...itemsFor(d,'day')];const n=L.filter(it=>isDone(d,it)).length;return{n,t:L.length,p:L.length?n/L.length:0}}
+
+function save(){S.ts=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+  if(dbRef){clearTimeout(saveT);saveT=setTimeout(()=>dbRef.set({progress:S.progress,settings:S.settings,ts:S.ts}).catch(()=>{}),1200)}}
+
+function hero(){
+  const st=stat(sel,half), off=326.7*(1-st.p);
+  document.getElementById('arc').style.strokeDashoffset=off;
+  document.getElementById('pct').textContent=ar(Math.round(st.p*100))+'٪';
+  document.getElementById('cnt').textContent=`${ar(st.n)} من ${ar(st.t)}`;
+  const n=now();
+  let w=(half==='night'?'ليلة ':'يوم ')+ar(sel)+' من رجب';
+  const ev=gDate(sel); if(half==='night')ev.setDate(ev.getDate()-1);
+  document.getElementById('when').textContent=w;
+  document.getElementById('greg').textContent=(half==='night'?'مساء ':'')+fmt(ev)+(sel===n.d&&half===n.half?' · الآن':'');
+  const ch=[];
+  if(n.d<1){const days=1-n.d;ch.push(`<span class="chip g">يبدأ رجب ${days<=1?'الليلة':'بعد '+ar(days)+' أيام'}</span>`)}
+  occOf(sel).forEach(([t,k])=>ch.push(`<span class="chip${k==='grief'?'':' g'}">${esc(t)}</span>`));
+  if(sel===raghaibDay()&&half==='night')ch.push('<span class="chip g">ليلة الرغائب</span>');
+  if(half==='night'&&gDate(sel).getDay()===5)ch.push('<span class="chip">ليلة الجمعة</span>');
+  const nx=Object.keys(D.occ).map(Number).find(k=>k>Math.max(n.d,sel));
+  if(nx)ch.push(`<span class="chip">${esc(occOf(nx)[0][0])} بعد ${dN(nx-Math.max(n.d,1))}</span>`);
+  document.getElementById('chips').innerHTML=ch.join('');
+}
+function strip(){
+  const n=now(), el=document.getElementById('strip');
+  el.innerHTML=Array.from({length:ML()},(_,i)=>{const d=i+1,s=stat(d),x=gDate(d);
+    const occ=D.occ[d]||d===raghaibDay()||d===ML();
+    return `<button class="dp${d===sel?' on':''}${occ?' occ':''}${d===n.d?' today':''}" data-d="${d}" aria-label="يوم ${d}"><b>${ar(d)}</b><i>${WS[x.getDay()]}</i><span class="bar"><u style="width:${Math.round(s.p*100)}%"></u></span></button>`}).join('');
+  const on=el.querySelector('.on'); on&&on.scrollIntoView({inline:'center',block:'nearest'});
+}
+function list(){
+  const L=itemsFor(sel,half), g={occ:[],daily:[],weekly:[]};
+  L.forEach(it=>g[it.cat].push(it));
+  const name={occ:'أعمال خاصة بهذه '+(half==='night'?'الليلة':'اليوم'),daily:half==='night'?'كل ليلة':'كل يوم',weekly:'أسبوعية'};
+  let h='';
+  if(half==='day')occOf(sel).forEach(([t,k])=>h+=`<div class="occban${k==='grief'?' grief':''}">${esc(t)}</div>`);
+  if(sel===raghaibDay()&&half==='night')h+=`<div class="occban">ليلة الرغائب — ليلة أول جمعة من رجب</div>`;
+  const st=stat(sel,half); if(st.t&&st.n===st.t)h+=`<div class="done-msg">أتممتَ أعمال ${half==='night'?'الليلة':'اليوم'} — تقبّل الله</div>`;
+  for(const k of ['occ','daily','weekly'])if(g[k].length){
+    h+=`<div class="grp"><h2>${name[k]}</h2>`+g[k].map(it=>{const dn=isDone(sel,it),v=val(sel,it.id)||0;
+      return `<button class="it${dn?' dn':''}" data-id="${it.id}"><span class="t"><b>${esc(it.title)}</b>${it.sub?`<small>${esc(it.sub)}</small>`:''}</span>${it.count&&!dn?`<span class="cn">${ar(v)} / ${ar(it.count)}</span>`:''}<span class="ck" data-ck="${it.id}" role="checkbox" aria-checked="${dn}">✓</span></button>`}).join('')+'</div>';
+  }
+  if(!L.length)h=`<p class="empty">لا أعمال في هذا المستوى. غيّر المستوى من الإعدادات.</p>`;
+  document.getElementById('list').innerHTML=h;
+  const f=D.fadl[(sel-1+(half==='night'?3:0))%D.fadl.length];
+  document.getElementById('fadl').innerHTML=f?`<div class="fadl">${esc(f)}</div>`:'';
+}
+function render(){hero();strip();list();if(document.getElementById('v-month').classList.contains('on'))month()}
+function setHalf(h){half=h;document.getElementById('s-night').classList.toggle('on',h==='night');document.getElementById('s-day').classList.toggle('on',h==='day');render()}
+
+function month(){
+  const n=now(); let tot=0,dn=0,full=0;
+  for(let d=1;d<=ML();d++){const s=stat(d);tot+=s.t;dn+=s.n;if(s.t&&s.n===s.t)full++}
+  const fasts=Object.keys(S.progress).filter(k=>/:fast/.test(k)&&S.progress[k]).length;
+  document.getElementById('sum').innerHTML=`<div><b>${ar(Math.round(tot?dn/tot*100:0))}٪</b><span>من أعمال الشهر</span></div><div><b>${ar(full)}</b><span>يوم مكتمل</span></div><div><b>${ar(fasts)}</b><span>يوم صيام</span></div>`;
+  document.getElementById('cal').innerHTML=Array.from({length:ML()},(_,i)=>{const d=i+1,s=stat(d);
+    return `<button class="cd${D.occ[d]?' occ':''}${s.t&&s.n===s.t?' full':''}${d===n.d?' today':''}" data-cd="${d}"><span class="f" style="height:${Math.round(s.p*100)}%"></span><b>${ar(d)}</b><i>${ar(gDate(d).getDate())} ${MO[gDate(d).getMonth()].slice(0,3)}</i></button>`}).join('');
+  const occ=[[raghaibDay(),'ليلة الرغائب','night'],[13,'الأيام البيض تبدأ'],[15,'عمل أم داوود'],[27,'ليلة المبعث','night'],[ML(),'آخر يوم من رجب']];
+  Object.keys(D.occ).forEach(d=>occOf(d).forEach(([t,k])=>occ.push([+d,t,null,k])));
+  occ.sort((a,b)=>(a[0]-(a[2]?.5:0))-(b[0]-(b[2]?.5:0)));
+  document.getElementById('ol').innerHTML=occ.map(([d,t,h,k])=>{const x=gDate(d);if(h)x.setDate(x.getDate()-1);const left=d-Math.max(n.d,1);
+    return `<div class="r${k==='grief'?' grief':''}"><b>${esc(t)}</b><span>${(h?'مساء ':'')+fmt(x)}${left>0?' · بعد '+dN(left):''}</span></div>`}).join('');
+}
+
+function settings(){
+  const P=[[1,'خفيف','الأساس فقط'],[2,'متوسط','المقترح'],[3,'كامل','كل الأعمال']];
+  document.getElementById('plan').innerHTML=P.map(([v,t,s])=>`<button data-plan="${v}" class="${S.settings.plan==v?'on':''}"><b>${t}</b><small>${s}</small></button>`).join('');
+  document.getElementById('st').value=S.settings.start;document.getElementById('ml').value=S.settings.ml;document.getElementById('mg').value=S.settings.mg;
+  const lv=['','خفيف','متوسط','كامل'];
+  document.getElementById('tgs').innerHTML=D.items.map(it=>`<label class="tg"><input type="checkbox" data-tg="${it.id}" ${active(it)?'checked':''}><span>${esc(it.title)}</span><small>${lv[it.level]}</small></label>`).join('');
+}
+
+// ----- reader sheet -----
+let tab='text';
+function open(id){
+  cur=D.items.find(i=>i.id===id); if(!cur)return; tab='text';
+  document.getElementById('stt').textContent=cur.title; sheetBody();
+  document.getElementById('sheet').classList.add('on'); document.body.style.overflow='hidden';
+  try{history.pushState({s:1},'')}catch(e){}
+}
+function close(){document.getElementById('sheet').classList.remove('on');document.body.style.overflow='';render()}
+function sheetBody(){
+  const it=cur, v=val(sel,it.id)||0, dn=isDone(sel,it);
+  document.getElementById('stabs').innerHTML=it.pages?`<button data-tab="text" class="${tab==='text'?'on':''}">النص</button><button data-tab="pages" class="${tab==='pages'?'on':''}">صفحات الكتاب</button>`:'';
+  document.getElementById('stabs').style.display=it.pages?'':'none';
+  let h='';
+  if(tab==='pages'){
+    for(let p=it.pages[0];p<=it.pages[1];p++)h+=`<div class="pg"><img loading="lazy" alt="صفحة ${p}" src="pages/p${String(p).padStart(3,'0')}.jpg"></div>`;
+  }else{
+    if(it.count)h+=`<div class="ctr"><button id="tap" aria-label="عدّ"><b id="tv">${ar(v)}</b><small>من ${ar(it.count)}</small></button><div class="row"><button id="t-1">تراجع −١</button><button id="t0">تصفير</button></div></div>`;
+    h+='<div class="du" style="--fs:'+S.settings.fs+'px">'+it.body.map(b=>b.k==='note'?`<div class="nt">${esc(b.v)}</div>`:b.v.map(l=>`<p>${esc(l)}</p>`).join('')).join('')+'</div>';
+  }
+  const sb=document.getElementById('sb'); sb.innerHTML=h; sb.scrollTop=0;
+  const m=document.getElementById('mark'); m.textContent=dn?'تمّ — اضغط للإلغاء':'تمّ ✓'; m.classList.toggle('dn',dn);
+}
+function setVal(id,v){const k=sel+':'+id; if(v)S.progress[k]=v; else delete S.progress[k]; save()}
+function bump(n){const it=cur;let v=(val(sel,it.id)||0)+n;v=Math.max(0,v);setVal(it.id,v);
+  document.getElementById('tv').textContent=ar(v);
+  try{navigator.vibrate&&navigator.vibrate(v===it.count?[30,40,30]:8)}catch(e){}
+  if(v===it.count){const m=document.getElementById('mark');m.textContent='تمّ — اضغط للإلغاء';m.classList.add('dn')}}
+
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button,input,[data-ck]'); if(!t)return;
+  if(t.dataset.ck){e.stopPropagation();const it=D.items.find(i=>i.id===t.dataset.ck);const dn=isDone(sel,it);setVal(it.id,dn?0:(it.count||1));try{navigator.vibrate&&navigator.vibrate(10)}catch(e){};render();return}
+  if(t.dataset.id)return open(t.dataset.id);
+  if(t.dataset.d){sel=+t.dataset.d;render();return}
+  if(t.dataset.cd){sel=+t.dataset.cd;show('today');render();return}
+  if(t.dataset.v)return show(t.dataset.v);
+  if(t.dataset.plan){S.settings.plan=+t.dataset.plan;S.settings.on=[];S.settings.off=[];save();settings();render();return}
+  if(t.dataset.tab){tab=t.dataset.tab;sheetBody();return}
+  if(t.dataset.tg){const id=t.dataset.tg,it=D.items.find(i=>i.id===id),byLv=it.level<=S.settings.plan;
+    S.settings.on=S.settings.on.filter(x=>x!==id);S.settings.off=S.settings.off.filter(x=>x!==id);
+    if(t.checked&&!byLv)S.settings.on.push(id); if(!t.checked&&byLv)S.settings.off.push(id); save();render();return}
+  switch(t.id){
+    case 's-night':return setHalf('night'); case 's-day':return setHalf('day');
+    case 'x':try{history.back()}catch(e){close()}return;
+    case 'tap':return bump(1); case 't-1':return bump(-1); case 't0':setVal(cur.id,0);return sheetBody();
+    case 'fp':case 'fm':S.settings.fs=Math.min(40,Math.max(16,S.settings.fs+(t.id==='fp'?2:-2)));save();document.querySelector('.du')?.style.setProperty('--fs',S.settings.fs+'px');return;
+    case 'mark':{const dn=isDone(sel,cur);setVal(cur.id,dn?0:(cur.count||1));if(!dn){try{history.back()}catch(e){close()}}else sheetBody();return}
+    case 'reset':{if(t.dataset.sure){S.progress={};save();render();t.textContent='تم المسح';delete t.dataset.sure}else{t.dataset.sure=1;t.textContent='اضغط مرة أخرى للتأكيد'}return}
+  }
+});
+const tsl=document.getElementById('tsl'),N=tsl.children.length;
+const tIdx=()=>Math.round(Math.abs(tsl.scrollLeft)/Math.max(1,tsl.clientWidth));
+function tDots(){const i=tIdx();document.querySelectorAll('#tdots i').forEach((d,k)=>d.classList.toggle('on',k===i));document.getElementById('tnext').textContent=i===N-1?'ابدأ':'التالي'}
+tsl.addEventListener('scroll',()=>requestAnimationFrame(tDots),{passive:true});
+function tourOpen(){document.getElementById('tour').classList.add('on');tsl.scrollTo({left:0});tDots()}
+function tourClose(){document.getElementById('tour').classList.remove('on');S.settings.tour=1;save()}
+document.getElementById('tnext').addEventListener('click',()=>{const i=tIdx();if(i>=N-1)return tourClose();tsl.children[i+1].scrollIntoView({behavior:'smooth',inline:'center',block:'nearest'})});
+document.getElementById('tskip').addEventListener('click',tourClose);
+document.getElementById('tagain').addEventListener('click',()=>{show('today');tourOpen()});
+document.addEventListener('keydown',e=>{if(!document.getElementById('tour').classList.contains('on'))return;const i=tIdx();
+  if(e.key==='Escape')tourClose();if(e.key==='ArrowLeft'&&i<N-1)tsl.children[i+1].scrollIntoView({behavior:'smooth',inline:'center',block:'nearest'});if(e.key==='ArrowRight'&&i>0)tsl.children[i-1].scrollIntoView({behavior:'smooth',inline:'center',block:'nearest'})});
+window.addEventListener('popstate',()=>{if(document.getElementById('sheet').classList.contains('on'))close()});
+['st','ml','mg'].forEach(id=>document.getElementById(id).addEventListener('change',e=>{const k={st:'start',ml:'ml',mg:'mg'}[id];if(e.target.value){S.settings[k]=id==='ml'?+e.target.value:e.target.value;save();render()}}));
+function show(v){for(const x of ['today','month','set'])document.getElementById('v-'+x).classList.toggle('on',x===v);
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+  if(v==='month')month(); if(v==='set')settings(); window.scrollTo(0,0)}
+document.getElementById('v-today').classList.add('view','on');
+
+fetch('data.json').then(r=>r.json()).then(d=>{D=d;const n=now();sel=Math.min(Math.max(n.d,1),ML());half=n.d<1?'night':n.half;setHalf(half);
+  if(location.hash==='#month')show('month');
+  if(!S.settings.tour)tourOpen();
+}).catch(()=>{document.getElementById('list').innerHTML='<p class="empty">تعذّر تحميل البيانات.</p>'});
+
+try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+// optional sync across devices
+(async()=>{try{if(!window.claude||!claude.use)return;const db=await claude.use('db'),user=await claude.use('user');if(!db||!user)return;
+  const id=await user.id(); dbRef=db.collection('data/users/'+id).doc('state');
+  const snap=await dbRef.get(); if(snap.exists){const r=snap.data();if(!r.settings||r.settings.mig!==MIG){save()}else{
+    const P=Object.assign({},S.progress); for(const [k,v] of Object.entries(r.progress||{}))P[k]=typeof v==='number'&&typeof P[k]==='number'?Math.max(v,P[k]):(P[k]||v);
+    S.progress=P; if((r.ts||0)>S.ts&&r.settings)Object.assign(S.settings,r.settings);
+    migrate();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}; if(D.items.length)render();}}
+  document.getElementById('sync').textContent='التقدّم محفوظ ومتزامن بين أجهزتك.';
+}catch(e){}})();
+}
+</script>
+</body>
+</html>
